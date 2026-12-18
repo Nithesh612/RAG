@@ -1,0 +1,23 @@
+# RAG workflow
+langchain
+langchain-community
+langchain-google-genai
+langchain-chroma
+chromadb
+
+# Read documents
+pypdf
+python-docx
+docx2txt
+pandas
+openpyxl
+
+# Read website links
+requests
+beautifulsoup4
+
+# Environment and UI
+python-dotenv
+streamlit
+fastapi
+uvicorn

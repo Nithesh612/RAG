@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>F.R.I.D.A.Y</title>
+  <link rel="icon" href="/friday_icon.jpg" />
+  <style>
+    :root {
+      --bg: #09090b;
+      --card: #18181b;
+      --border: #27272a;
+      --ring: #52525b;
+      --fg: #fafafa;
+      --muted: #a1a1aa;
+      --secondary: #27272a;
+      --primary: #fafafa;
+      --primary-fg: #09090b;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: var(--bg);
+      color: var(--fg);
+      min-height: 100vh;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      padding: 24px 24px 48px 24px;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 672px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .chat-area {
+      min-height: 160px;
+      max-height: 60vh;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      padding-right: 4px;
+    }
+
+    .empty-prompt {
+      margin-top: auto;
+      text-align: center;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .user-msg {
+      align-self: flex-end;
+      max-width: 80%;
+      background-color: var(--secondary);
+      color: var(--fg);
+      padding: 8px 16px;
+      border-radius: 16px;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    .assistant-msg {
+      max-width: 90%;
+      font-size: 14px;
+      line-height: 1.6;
+      color: var(--fg);
+    }
+
+    .thinking {
+      color: var(--muted);
+    }
+
+    .composer {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      border-radius: 16px;
+      border: 1px solid var(--border);
+      background-color: var(--card);
+      padding: 8px;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+
+    .composer:focus-within {
+      border-color: var(--ring);
+      box-shadow: 0 0 0 3px rgba(82, 82, 91, 0.3);
+    }
+
+    .composer textarea {
+      width: 100%;
+      resize: none;
+      background: transparent;
+      border: none;
+      outline: none;
+      color: var(--fg);
+      font-family: inherit;
+      font-size: 14px;
+      line-height: 24px;
+      padding: 8px 10px;
+      min-height: 64px;
+      max-height: 160px;
+      overflow-y: hidden;
+    }
+
+    .composer textarea::placeholder {
+      color: var(--muted);
+    }
+
+    .toolbar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .toolbar-left {
+      display: flex;
+      flex: 1;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .icon-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 32px;
+      height: 32px;
+      border-radius: 9999px;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      cursor: pointer;
+      transition: background-color 0.15s, color 0.15s;
+    }
+
+    .icon-btn:hover {
+      background-color: var(--secondary);
+      color: var(--fg);
+    }
+
+    .modes {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .mode-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 32px;
+      padding: 0 12px;
+      border-radius: 9999px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background-color 0.15s, color 0.15s, border-color 0.15s;
+    }
+
+    .mode-pill:hover {
+      background-color: var(--secondary);
+      color: var(--fg);
+    }
+
+    .mode-pill.active {
+      background-color: rgba(250, 250, 250, 0.1);
+      border-color: rgba(250, 250, 250, 0.25);
+      color: #fafafa;
+    }
+
+    .model-dropdown {
+      position: relative;
+      display: inline-block;
+    }
+
+    .model-trigger {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 32px;
+      padding: 0 12px;
+      border-radius: 9999px;
+      border: 1px solid var(--border);
+      background-color: rgba(250, 250, 250, 0.04);
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background-color 0.15s, color 0.15s, border-color 0.15s;
+    }
+
+    .model-trigger:hover {
+      background-color: var(--secondary);
+      color: var(--fg);
+      border-color: var(--ring);
+    }
+
+    .model-menu {
+      position: absolute;
+      bottom: calc(100% + 8px);
+      left: 0;
+      min-width: 190px;
+      padding: 4px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background-color: var(--card);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55);
+      display: none;
+      flex-direction: column;
+      gap: 2px;
+      z-index: 50;
+    }
+
+    .model-menu.open {
+      display: flex;
+    }
+
+    .model-option {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      padding: 7px 10px;
+      border: none;
+      border-radius: 8px;
+      background: transparent;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 500;
+      text-align: left;
+      cursor: pointer;
+      transition: background-color 0.12s, color 0.12s;
+    }
+
+    .model-option:hover {
+      background-color: var(--secondary);
+      color: var(--fg);
+    }
+
+    .model-option.selected {
+      color: var(--fg);
+      background-color: rgba(250, 250, 250, 0.08);
+    }
+
+    .counter {
+      margin-left: auto;
+      padding: 0 6px;
+      font-size: 12px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .send-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 36px;
+      height: 36px;
+      flex-shrink: 0;
+      border-radius: 9999px;
+      border: none;
+      background-color: var(--primary);
+      color: var(--primary-fg);
+      cursor: pointer;
+      transition: opacity 0.15s, transform 0.1s;
+    }
+
+    .send-btn:hover:not(:disabled) {
+      opacity: 0.9;
+    }
+
+    .send-btn:active:not(:disabled) {
+      transform: scale(0.95);
+    }
+
+    .send-btn:disabled {
+      opacity: 0.4;
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="chat-area" id="chatArea">
+      <p class="empty-prompt">F.R.I.D.A.Y — Pick a mode, type a question and press Enter.</p>
+    </div>
+
+    <form class="composer" id="composerForm">
+      <textarea
+        id="questionInput"
+        rows="2"
+        maxlength="2000"
+        placeholder="Ask F.R.I.D.A.Y about requests, reports or docs…"
+      ></textarea>
+
+      <div class="toolbar">
+        <div class="toolbar-left">
+          <button type="button" class="icon-btn" id="attachBtn" title="Attach a file" aria-label="Attach a file">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
+          </button>
+          <input type="file" id="fileInput" accept=".pdf,.docx,.xlsx,.xls,.csv" hidden />
+
+          <div class="modes" id="modes">
+            <button type="button" class="mode-pill active" data-mode="auto" title="Short, direct answers">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/></svg>
+              Auto
+            </button>
+            <div class="model-dropdown" id="modelDropdown">
+              <button type="button" class="model-trigger" id="modelTrigger" title="Select Gemini model">
+                <span id="modelLabel">Gemini 3.5 Flash-Lite</span>
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+              </button>
+              <div class="model-menu" id="modelMenu">
+                <button type="button" class="model-option selected" data-value="gemini-3.5-flash-lite">
+                  <span>Gemini 3.5 Flash-Lite</span>
+                  <span class="check">✓</span>
+                </button>
+                <button type="button" class="model-option" data-value="gemini-4-carbon">
+                  <span>Gemini 4 Carbon</span>
+                  <span class="check"></span>
+                </button>
+                <button type="button" class="model-option" data-value="gemini-4-neon">
+                  <span>Gemini 4 Neon</span>
+                  <span class="check"></span>
+                </button>
+                <button type="button" class="model-option" data-value="gemini-4-hydrogen">
+                  <span>Gemini 4 Hydrogen</span>
+                  <span class="check"></span>
+                </button>
+              </div>
+            </div>
+            <button type="button" class="mode-pill" data-mode="research" title="Searches every source first">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+              Research
+            </button>
+            <button type="button" class="mode-pill" data-mode="reason" title="Thinks longer before answering">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></svg>
+              Reason
+            </button>
+          </div>
+
+          <span class="counter" id="counter"></span>
+        </div>
+
+        <button type="submit" class="send-btn" id="sendBtn" disabled aria-label="Send message" title="Send with Enter, new line with Shift+Enter">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 7-7 7 7"/><path d="M12 19V5"/></svg>
+        </button>
+      </div>
+    </form>
+  </div>
+
+  <script>
+    const form = document.getElementById("composerForm");
+    const input = document.getElementById("questionInput");
+    const sendBtn = document.getElementById("sendBtn");
+    const counter = document.getElementById("counter");
+    const chatArea = document.getElementById("chatArea");
+    const attachBtn = document.getElementById("attachBtn");
+    const fileInput = document.getElementById("fileInput");
+    const modeButtons = document.querySelectorAll(".mode-pill");
+
+    const modelTrigger = document.getElementById("modelTrigger");
+    const modelMenu = document.getElementById("modelMenu");
+    const modelLabel = document.getElementById("modelLabel");
+    const modelOptions = document.querySelectorAll(".model-option");
+
+    let selectedMode = "auto";
+    let selectedModel = "gemini-3.5-flash-lite";
+    const chatHistory = [];
+
+    modelTrigger.addEventListener("click", (e) => {
+      e.stopPropagation();
+      modelMenu.classList.toggle("open");
+    });
+
+    modelOptions.forEach((opt) => {
+      opt.addEventListener("click", () => {
+        selectedModel = opt.dataset.value;
+        modelLabel.textContent = opt.querySelector("span").textContent;
+        modelOptions.forEach((o) => {
+          o.classList.remove("selected");
+          o.querySelector(".check").textContent = "";
+        });
+        opt.classList.add("selected");
+        opt.querySelector(".check").textContent = "✓";
+        modelMenu.classList.remove("open");
+      });
+    });
+
+    document.addEventListener("click", () => modelMenu.classList.remove("open"));
+
+    modeButtons.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        modeButtons.forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        selectedMode = btn.dataset.mode;
+      });
+    });
+
+    attachBtn.addEventListener("click", () => fileInput.click());
+
+    fileInput.addEventListener("change", async () => {
+      const file = fileInput.files[0];
+      if (!file) return;
+      fileInput.value = "";
+
+      const emptyPrompt = chatArea.querySelector(".empty-prompt");
+      if (emptyPrompt) emptyPrompt.remove();
+
+      const statusEl = document.createElement("div");
+      statusEl.className = "assistant-msg";
+      statusEl.innerHTML = `<span class="thinking">Uploading & indexing ${file.name}…</span>`;
+      chatArea.appendChild(statusEl);
+      chatArea.scrollTop = chatArea.scrollHeight;
+
+      const reader = new FileReader();
+      reader.onload = async () => {
+        const base64 = reader.result.split(",")[1];
+        try {
+          const res = await fetch("/upload", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ filename: file.name, content_base64: base64 }),
+          });
+          const data = await res.json();
+          statusEl.textContent = data.message || data.error || "Upload finished.";
+        } catch (err) {
+          statusEl.textContent = "Error uploading file to RAG backend.";
+        }
+        chatArea.scrollTop = chatArea.scrollHeight;
+      };
+      reader.readAsDataURL(file);
+    });
+
+    input.addEventListener("input", () => {
+      input.style.height = "auto";
+      input.style.height = Math.min(input.scrollHeight, 160) + "px";
+      input.style.overflowY = input.scrollHeight > 160 ? "auto" : "hidden";
+
+      const len = input.value.length;
+      counter.textContent = len > 0 ? `${len.toLocaleString("en-US")} / 2,000` : "";
+      sendBtn.disabled = input.value.trim().length === 0;
+    });
+
+    input.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && !e.shiftKey && !e.isComposing) {
+        e.preventDefault();
+        if (!sendBtn.disabled) form.requestSubmit();
+      }
+    });
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const text = input.value.trim();
+      if (!text) return;
+
+      input.value = "";
+      input.style.height = "auto";
+      counter.textContent = "";
+      sendBtn.disabled = true;
+
+      const emptyPrompt = chatArea.querySelector(".empty-prompt");
+      if (emptyPrompt) emptyPrompt.remove();
+
+      const userEl = document.createElement("div");
+      userEl.className = "user-msg";
+      userEl.textContent = text;
+      chatArea.appendChild(userEl);
+
+      const replyEl = document.createElement("div");
+      replyEl.className = "assistant-msg";
+      replyEl.innerHTML = '<span class="thinking">Thinking…</span>';
+      chatArea.appendChild(replyEl);
+      chatArea.scrollTop = chatArea.scrollHeight;
+
+      // Call Python RAG backend inside ui.py
+      try {
+        const res = await fetch("/ask", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            question: text,
+            mode: selectedMode,
+            model: selectedModel,
+            history: chatHistory,
+          }),
+        });
+        const data = await res.json();
+        const answer = data.answer || "No answer returned.";
+        replyEl.textContent = answer;
+        chatHistory.push({ role: "user", content: text });
+        chatHistory.push({ role: "assistant", content: answer });
+      } catch (err) {
+        replyEl.textContent = "Error connecting to RAG backend.";
+      }
+      chatArea.scrollTop = chatArea.scrollHeight;
+    });
+  </script>
+</body>
+</html>
