@@ -1,0 +1,5 @@
+# Local UI and CLI scripts (not needed for Render server:app)
+-r requirements.txt
+streamlit>=1.68.0,<2.0
+langchain>=1.7.0,<2.0
+langchain-community>=0.4.2,<1.0

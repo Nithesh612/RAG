@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>F.R.I.D.A.Y</title>
-  <link rel="icon" href="/friday_icon.jpg" />
+  <link rel="icon" type="image/jpeg" href="/friday_icon.jpg" />
   <style>
     :root {
       --bg: #09090b;
@@ -28,7 +28,7 @@
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       background-color: var(--bg);
       color: var(--fg);
-      min-height: 100vh;
+      min-height: 100dvh;
       display: flex;
       align-items: flex-end;
       justify-content: center;
@@ -69,6 +69,8 @@
       border-radius: 16px;
       font-size: 14px;
       line-height: 1.5;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
     }
 
     .assistant-msg {
@@ -76,6 +78,19 @@
       font-size: 14px;
       line-height: 1.6;
       color: var(--fg);
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+
+    .error-msg {
+      color: #f87171;
+    }
+
+    .model-note {
+      display: block;
+      margin-top: 4px;
+      font-size: 11px;
+      color: var(--muted);
     }
 
     .thinking {
@@ -312,10 +327,10 @@
 
       <div class="toolbar">
         <div class="toolbar-left">
-          <button type="button" class="icon-btn" id="attachBtn" title="Attach a file" aria-label="Attach a file">
+          <button type="button" class="icon-btn" id="attachBtn" title="Attach a file (.pdf, .docx, .xlsx, .csv)" aria-label="Attach a file">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
           </button>
-          <input type="file" id="fileInput" accept=".pdf,.docx,.xlsx,.xls,.csv" hidden />
+          <input type="file" id="fileInput" accept=".pdf,.docx,.xlsx,.csv" hidden />
 
           <div class="modes" id="modes">
             <button type="button" class="mode-pill active" data-mode="auto" title="Short, direct answers">
@@ -381,9 +396,46 @@
     const modelLabel = document.getElementById("modelLabel");
     const modelOptions = document.querySelectorAll(".model-option");
 
+    const RAW_API_BASE = "__API_BASE__";
+    const API_BASE = RAW_API_BASE.startsWith("__API_") ? "" : RAW_API_BASE;
+    const ALLOWED_EXTENSIONS = new Set([".pdf", ".docx", ".xlsx", ".csv"]);
+    const MAX_FILE_BYTES = 20 * 1024 * 1024;
+
     let selectedMode = "auto";
     let selectedModel = "gemini-3.5-flash-lite";
+    let isUploading = false;
+    let inFlight = false;
     const chatHistory = [];
+
+    function appendStatus(text, isError = false) {
+      const emptyPrompt = chatArea.querySelector(".empty-prompt");
+      if (emptyPrompt) emptyPrompt.remove();
+
+      const el = document.createElement("div");
+      el.className = isError ? "assistant-msg error-msg" : "assistant-msg";
+      el.textContent = text;
+      chatArea.appendChild(el);
+      chatArea.scrollTop = chatArea.scrollHeight;
+      return el;
+    }
+
+    function setThinking(el, text) {
+      const span = document.createElement("span");
+      span.className = "thinking";
+      span.textContent = text;
+      el.className = "assistant-msg";
+      el.replaceChildren(span);
+    }
+
+    async function parseJsonSafe(res) {
+      const text = await res.text();
+      if (!text) return {};
+      try {
+        return JSON.parse(text);
+      } catch {
+        return { detail: text };
+      }
+    }
 
     modelTrigger.addEventListener("click", (e) => {
       e.stopPropagation();
@@ -414,37 +466,88 @@
       });
     });
 
-    attachBtn.addEventListener("click", () => fileInput.click());
+    attachBtn.addEventListener("click", () => {
+      if (!isUploading) fileInput.click();
+    });
 
     fileInput.addEventListener("change", async () => {
       const file = fileInput.files[0];
-      if (!file) return;
+      if (!file || isUploading) return;
       fileInput.value = "";
+
+      const dotIdx = file.name.lastIndexOf(".");
+      const ext = dotIdx >= 0 ? file.name.slice(dotIdx).toLowerCase() : "";
+      if (!ALLOWED_EXTENSIONS.has(ext)) {
+        appendStatus(`Unsupported file type "${ext || "unknown"}". Allowed: .pdf, .docx, .xlsx, .csv.`, true);
+        return;
+      }
+      if (file.size === 0) {
+        appendStatus(`"${file.name}" is empty (0 bytes).`, true);
+        return;
+      }
+      if (file.size > MAX_FILE_BYTES) {
+        appendStatus(`"${file.name}" exceeds the 20 MB upload limit.`, true);
+        return;
+      }
+
+      isUploading = true;
+      attachBtn.disabled = true;
 
       const emptyPrompt = chatArea.querySelector(".empty-prompt");
       if (emptyPrompt) emptyPrompt.remove();
 
       const statusEl = document.createElement("div");
-      statusEl.className = "assistant-msg";
-      statusEl.innerHTML = `<span class="thinking">Uploading & indexing ${file.name}…</span>`;
+      setThinking(statusEl, `Uploading & indexing ${file.name}…`);
       chatArea.appendChild(statusEl);
       chatArea.scrollTop = chatArea.scrollHeight;
 
+      const finishUpload = () => {
+        isUploading = false;
+        attachBtn.disabled = false;
+        chatArea.scrollTop = chatArea.scrollHeight;
+      };
+
       const reader = new FileReader();
+      reader.onerror = () => {
+        statusEl.className = "assistant-msg error-msg";
+        statusEl.textContent = `Failed to read "${file.name}".`;
+        finishUpload();
+      };
+      reader.onabort = () => {
+        statusEl.className = "assistant-msg error-msg";
+        statusEl.textContent = `Reading "${file.name}" was aborted.`;
+        finishUpload();
+      };
       reader.onload = async () => {
-        const base64 = reader.result.split(",")[1];
+        const resultStr = typeof reader.result === "string" ? reader.result : "";
+        const commaIdx = resultStr.indexOf(",");
+        const base64 = commaIdx >= 0 ? resultStr.slice(commaIdx + 1) : "";
+        if (!base64) {
+          statusEl.className = "assistant-msg error-msg";
+          statusEl.textContent = `Could not encode "${file.name}".`;
+          finishUpload();
+          return;
+        }
         try {
-          const res = await fetch("/upload", {
+          const res = await fetch(`${API_BASE}/upload`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ filename: file.name, content_base64: base64 }),
           });
-          const data = await res.json();
-          statusEl.textContent = data.message || data.error || "Upload finished.";
+          const data = await parseJsonSafe(res);
+          if (!res.ok) {
+            statusEl.className = "assistant-msg error-msg";
+            statusEl.textContent =
+              data.detail || data.error || data.message || `Upload failed (HTTP ${res.status}).`;
+          } else {
+            statusEl.className = "assistant-msg";
+            statusEl.textContent = data.message || "Upload finished.";
+          }
         } catch (err) {
+          statusEl.className = "assistant-msg error-msg";
           statusEl.textContent = "Error uploading file to RAG backend.";
         }
-        chatArea.scrollTop = chatArea.scrollHeight;
+        finishUpload();
       };
       reader.readAsDataURL(file);
     });
@@ -456,21 +559,23 @@
 
       const len = input.value.length;
       counter.textContent = len > 0 ? `${len.toLocaleString("en-US")} / 2,000` : "";
-      sendBtn.disabled = input.value.trim().length === 0;
+      sendBtn.disabled = inFlight || input.value.trim().length === 0;
     });
 
     input.addEventListener("keydown", (e) => {
       if (e.key === "Enter" && !e.shiftKey && !e.isComposing) {
         e.preventDefault();
-        if (!sendBtn.disabled) form.requestSubmit();
+        if (!sendBtn.disabled && !inFlight) form.requestSubmit();
       }
     });
 
     form.addEventListener("submit", async (e) => {
       e.preventDefault();
+      if (inFlight) return;
       const text = input.value.trim();
       if (!text) return;
 
+      inFlight = true;
       input.value = "";
       input.style.height = "auto";
       counter.textContent = "";
@@ -485,32 +590,47 @@
       chatArea.appendChild(userEl);
 
       const replyEl = document.createElement("div");
-      replyEl.className = "assistant-msg";
-      replyEl.innerHTML = '<span class="thinking">Thinking…</span>';
+      setThinking(replyEl, "Thinking…");
       chatArea.appendChild(replyEl);
       chatArea.scrollTop = chatArea.scrollHeight;
 
-      // Call Python RAG backend inside ui.py
       try {
-        const res = await fetch("/ask", {
+        const res = await fetch(`${API_BASE}/ask`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             question: text,
             mode: selectedMode,
             model: selectedModel,
-            history: chatHistory,
+            history: chatHistory.slice(-6),
           }),
         });
-        const data = await res.json();
-        const answer = data.answer || "No answer returned.";
-        replyEl.textContent = answer;
-        chatHistory.push({ role: "user", content: text });
-        chatHistory.push({ role: "assistant", content: answer });
+        const data = await parseJsonSafe(res);
+        if (!res.ok) {
+          replyEl.className = "assistant-msg error-msg";
+          replyEl.textContent =
+            data.detail || data.error || data.answer || `Request failed (HTTP ${res.status}).`;
+        } else {
+          const answer = data.answer || data.message || "No answer returned.";
+          replyEl.className = "assistant-msg";
+          replyEl.textContent = answer;
+          if (data.model && data.model !== selectedModel) {
+            const note = document.createElement("span");
+            note.className = "model-note";
+            note.textContent = `Answered by fallback model: ${data.model}`;
+            replyEl.appendChild(note);
+          }
+          chatHistory.push({ role: "user", content: text });
+          chatHistory.push({ role: "assistant", content: answer });
+        }
       } catch (err) {
+        replyEl.className = "assistant-msg error-msg";
         replyEl.textContent = "Error connecting to RAG backend.";
+      } finally {
+        inFlight = false;
+        sendBtn.disabled = input.value.trim().length === 0;
+        chatArea.scrollTop = chatArea.scrollHeight;
       }
-      chatArea.scrollTop = chatArea.scrollHeight;
     });
   </script>
 </body>

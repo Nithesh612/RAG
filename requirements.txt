@@ -1,23 +1,17 @@
+# FastAPI server runtime (Render)
+fastapi>=0.168.3,<1.0
+uvicorn>=0.58.0,<1.0
+pydantic>=2.14.4,<3.0
+python-dotenv>=1.2.4,<2.0
+
 # RAG workflow
-langchain
-langchain-community
-langchain-google-genai
-langchain-chroma
-chromadb
+langchain-core>=1.9.5,<2.0
+langchain-chroma>=1.2.0,<2.0
+langchain-google-genai>=4.6.0,<5.0
+chromadb>=1.5.9,<2.0
 
-# Read documents
-pypdf
-python-docx
-docx2txt
-pandas
-openpyxl
-
-# Read website links
-requests
-beautifulsoup4
-
-# Environment and UI
-python-dotenv
-streamlit
-fastapi
-uvicorn
+# Document parsing
+pypdf>=7.4.0,<8.0
+docx2txt>=0.10,<1.0
+pandas>=3.1.2,<4.0
+openpyxl>=3.1.5,<4.0

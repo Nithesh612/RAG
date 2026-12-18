@@ -2,5 +2,8 @@ venv/
 .env
 __pycache__/
 *.pyc
-web/node_modules/
-web/.next/
+*.sqlite3-wal
+*.sqlite3-shm
+*.log
+.DS_Store
+Thumbs.db
