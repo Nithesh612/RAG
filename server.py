@@ -30,8 +30,8 @@ vectorstore = Chroma(
 )
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-HTML_PATH = os.path.join(BASE_DIR, "Streamlit", "index.html")
-ICON_PATH = os.path.join(BASE_DIR, "Streamlit", "friday_icon.jpg")
+HTML_PATH = os.path.join(BASE_DIR, "streamlit", "index.html")
+ICON_PATH = os.path.join(BASE_DIR, "streamlit", "friday_icon.jpg")
 
 
 class AskRequest(BaseModel):
