@@ -30,8 +30,16 @@ vectorstore = Chroma(
 )
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-HTML_PATH = os.path.join(BASE_DIR, "streamlit", "index.html")
-ICON_PATH = os.path.join(BASE_DIR, "streamlit", "friday_icon.jpg")
+def _find_ui_file(filename: str) -> str:
+    for folder in ("streamlit", "Streamlit"):
+        candidate = os.path.join(BASE_DIR, folder, filename)
+        if os.path.exists(candidate):
+            return candidate
+    return os.path.join(BASE_DIR, "streamlit", filename)
+
+
+HTML_PATH = _find_ui_file("index.html")
+ICON_PATH = _find_ui_file("friday_icon.jpg")
 
 
 class AskRequest(BaseModel):
@@ -48,7 +56,13 @@ class UploadRequest(BaseModel):
 
 @app.get("/", response_class=HTMLResponse)
 def serve_ui():
-    with open(HTML_PATH, "r", encoding="utf-8") as f:
+    path = _find_ui_file("index.html")
+    if not os.path.exists(path):
+        raise HTTPException(
+            status_code=500,
+            detail=f"UI file not found at {path}. Base dir contents: {os.listdir(BASE_DIR)}",
+        )
+    with open(path, "r", encoding="utf-8") as f:
         return f.read()
 
 
